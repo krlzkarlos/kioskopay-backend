@@ -1,0 +1,17 @@
+# ----- Compilación y ejecución -----
+target/
+logs/
+*.log
+HELP.md
+
+# ----- IDE y sistema operativo -----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ----- Secretos y configuración local -----
+.env
+.env.*
+application-local.properties

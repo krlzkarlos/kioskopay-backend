@@ -1,0 +1,50 @@
+# Levanta PostgreSQL + backend (y opcionalmente el frontend) con un solo comando:
+#   docker compose up --build
+# Igual que el ejercicio de la clase de Containers: base de datos, Spring Boot y Angular en contenedores.
+services:
+  postgres:
+    image: postgres:17
+    container_name: kioscopay-postgres
+    environment:
+      POSTGRES_DB: kioscopay
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: America/Lima
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d kioscopay"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    image: kioscopay-backend:1.0
+    container_name: kioscopay-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/kioscopay
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET: ${JWT_SECRET:-ZHIn/LmLDNBL+xVlRtfQHFlXJLkl4qFAt4wn64KMiBPqFoRyQSe9K87w5s0nuwPU}
+      CORS_ORIGINS: http://localhost:4200,http://localhost
+    ports:
+      - "8080:8080"
+
+  # Descomentar cuando exista el frontend en la carpeta hermana ../kioscopay-frontend
+  # frontend:
+  #   build: ../kioscopay-frontend
+  #   image: kioscopay-frontend:1.0
+  #   container_name: kioscopay-frontend
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "80:80"
+
+volumes:
+  postgres_data:
