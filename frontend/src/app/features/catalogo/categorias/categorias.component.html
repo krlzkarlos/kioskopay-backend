@@ -1,0 +1,125 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Categorías</h1>
+    <p class="page-subtitle">Organiza los productos del kiosco en categorías.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" (click)="abrirNueva()">
+      <app-icon name="plus" [size]="17" /> Nueva categoría
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Categorías registradas</h2>
+      <p class="card-sub">Agrupa productos como bebidas, snacks o frutas.</p>
+    </div>
+    <span class="badge badge-neutral">{{ categorias().length }} categorías</span>
+  </div>
+
+  @if (cargando()) {
+    <div class="loading-block">
+      <span class="spinner spinner-dark"></span> Cargando categorías…
+    </div>
+  } @else if (!categorias().length) {
+    <app-empty-state
+      icono="tags"
+      titulo="Todavía no hay categorías"
+      texto="Crea tu primera categoría para poder registrar productos en el catálogo."
+    >
+      <button type="button" class="btn btn-primary" (click)="abrirNueva()">Nueva categoría</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Categoría</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (categoria of categorias(); track categoria.idCategoria) {
+            <tr>
+              <td>
+                <div class="row">
+                  <span class="restriction-icon">
+                    <app-icon name="tags" [size]="16" />
+                  </span>
+                  <div>
+                    <div class="cell-main">{{ categoria.nombre }}</div>
+                    <div class="cell-sub">Categoría #{{ categoria.idCategoria }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge" [class.badge-success]="categoria.activo" [class.badge-neutral]="!categoria.activo">
+                  <span class="badge-dot"></span>{{ categoria.activo ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Editar ' + categoria.nombre"
+                    title="Editar"
+                    (click)="abrirEditar(categoria)"
+                  >
+                    <app-icon name="edit" [size]="16" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn danger"
+                    [attr.aria-label]="'Desactivar ' + categoria.nombre"
+                    title="Desactivar"
+                    (click)="desactivar(categoria)"
+                  >
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (modalAbierto()) {
+  <app-modal
+    [titulo]="editando() ? 'Editar categoría' : 'Nueva categoría'"
+    [subtitulo]="editando() ? 'Actualiza el nombre de la categoría.' : 'La categoría estará disponible al crear productos.'"
+    (cerrar)="cerrarModal()"
+  >
+    @if (errorGeneral()) {
+      <div class="alert alert-danger mb-4" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <div class="alert-body">{{ errorGeneral() }}</div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="form-field">
+        <label class="label" for="categoria-nombre">Nombre de la categoría</label>
+        <input id="categoria-nombre" class="input" formControlName="nombre" placeholder="Ej. Bebidas" />
+        <app-field-error [control]="nombre" [servidor]="errorDe('nombre')" />
+      </div>
+    </form>
+
+    <div modal-footer class="row" style="justify-content: flex-end; width: 100%">
+      <button type="button" class="btn btn-outline" [disabled]="enviando()" (click)="cerrarModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="guardar()">
+        @if (enviando()) {
+          <span class="spinner"></span> Guardando…
+        } @else {
+          {{ editando() ? 'Guardar cambios' : 'Crear categoría' }}
+        }
+      </button>
+    </div>
+  </app-modal>
+}

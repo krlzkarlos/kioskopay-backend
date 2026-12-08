@@ -1,0 +1,132 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Hola, {{ nombres() }}</h1>
+    <p class="page-subtitle">
+      Este es el resumen de las billeteras y el control parental de tus hijos.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-outline" routerLink="/padre/mis-hijos">
+      <app-icon name="users" [size]="17" />
+      Gestionar hijos
+    </a>
+    <a class="btn btn-primary" routerLink="/padre/recargar">
+      <app-icon name="plus" [size]="17" />
+      Recargar saldo
+    </a>
+  </div>
+</div>
+
+@if (cargando() && !hijos().length) {
+  <div class="loading-block">
+    <span class="spinner spinner-dark"></span>
+    Cargando información de tus hijos…
+  </div>
+} @else if (!hijos().length) {
+  <div class="card">
+    <app-empty-state
+      icono="school"
+      titulo="Aún no registraste a tus hijos"
+      texto="Registra a tu hijo o hija para crear su billetera escolar, recargar saldo y controlar sus consumos."
+    >
+      <a class="btn btn-primary" routerLink="/padre/mis-hijos">Registrar mi primer hijo</a>
+    </app-empty-state>
+  </div>
+} @else {
+  <div class="stat-grid mb-5">
+    <div class="stat-card">
+      <span class="stat-icon success">
+        <app-icon name="wallet" [size]="22" />
+      </span>
+      <div class="stat-info">
+        <div class="stat-label">Saldo total disponible</div>
+        <div class="stat-value">{{ soles(saldoTotal()) }}</div>
+        <div class="stat-hint">En las billeteras de tus hijos</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-icon info">
+        <app-icon name="users" [size]="22" />
+      </span>
+      <div class="stat-info">
+        <div class="stat-label">Hijos registrados</div>
+        <div class="stat-value">{{ hijos().length }}</div>
+        <div class="stat-hint">{{ hijosConBilletera() }} con billetera activa</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-icon warning">
+        <app-icon name="sliders" [size]="22" />
+      </span>
+      <div class="stat-info">
+        <div class="stat-label">Límite diario promedio</div>
+        <div class="stat-value">{{ soles(limitePromedio()) }}</div>
+        <div class="stat-hint">Configurable por hijo</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row-between mb-3">
+    <h2 class="card-title">Mis hijos</h2>
+    <a class="btn-link" routerLink="/padre/mis-hijos">Ver todos</a>
+  </div>
+
+  <div class="child-grid mb-5">
+    @for (hijo of hijos(); track hijo.idAlumno) {
+      <article class="child-card">
+        <div class="child-head">
+          <span class="child-avatar">{{ iniciales(hijo.nombres, hijo.apellidos) }}</span>
+          <div class="grow">
+            <div class="child-name">{{ hijo.nombres }} {{ hijo.apellidos }}</div>
+            <div class="child-code">{{ hijo.codigoAlumno }} · {{ hijo.grado }} "{{ hijo.seccion }}"</div>
+          </div>
+          <span class="badge" [class.badge-success]="hijo.activo" [class.badge-neutral]="!hijo.activo">
+            <span class="badge-dot"></span>{{ hijo.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+
+        <div class="child-balance">
+          <div>
+            <div class="label-mini">Saldo disponible</div>
+            <div class="amount">{{ soles(hijo.saldo) }}</div>
+          </div>
+          <div class="child-limit">
+            <div class="label-mini">Límite diario</div>
+            <div class="amount-sm">{{ soles(hijo.limiteDiario) }}</div>
+          </div>
+        </div>
+
+        <div class="child-actions">
+          <button type="button" class="btn btn-soft" (click)="irA(hijo.idAlumno, '/padre/recargar')">
+            Recargar
+          </button>
+          <button type="button" class="btn btn-outline" (click)="irA(hijo.idAlumno, '/padre/consumos')">
+            Consumos
+          </button>
+          <button type="button" class="btn btn-outline" (click)="irA(hijo.idAlumno, '/padre/limites')">
+            Límites
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+
+  <div class="card card-pad">
+    <div class="row-between wrap">
+      <div>
+        <h2 class="card-title">Control parental</h2>
+        <p class="card-sub">Define límites, bloquea productos o categorías y revisa lo que consumen.</p>
+      </div>
+      <div class="row wrap">
+        <a class="btn btn-outline" routerLink="/padre/limites">
+          <app-icon name="shield" [size]="17" /> Límites y restricciones
+        </a>
+        <a class="btn btn-outline" routerLink="/padre/consumos">
+          <app-icon name="chart" [size]="17" /> Ver consumos
+        </a>
+      </div>
+    </div>
+  </div>
+}

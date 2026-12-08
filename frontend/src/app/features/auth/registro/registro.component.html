@@ -1,0 +1,139 @@
+<div class="auth-page">
+  <div class="auth-card wide">
+    <div class="auth-brand">
+      <span class="auth-logo">
+        <span class="brand-mark">K</span>
+        <span>Kiosco<em>Pay</em></span>
+      </span>
+      <h1 class="auth-title">Crea tu cuenta de padre</h1>
+      <p class="auth-sub">Registra tus datos para administrar el saldo y los consumos de tus hijos</p>
+    </div>
+
+    @if (errorGeneral()) {
+      <div class="alert alert-danger auth-error" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <div class="alert-body">{{ errorGeneral() }}</div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="label" for="nombres">Nombres</label>
+          <input
+            id="nombres"
+            class="input"
+            type="text"
+            formControlName="nombres"
+            placeholder="María Fernanda"
+            autocomplete="given-name"
+          />
+          <app-field-error [control]="nombres" [servidor]="errorDe('nombres')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="apellidos">Apellidos</label>
+          <input
+            id="apellidos"
+            class="input"
+            type="text"
+            formControlName="apellidos"
+            placeholder="Quispe Rojas"
+            autocomplete="family-name"
+          />
+          <app-field-error [control]="apellidos" [servidor]="errorDe('apellidos')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="dni">DNI</label>
+          <input
+            id="dni"
+            class="input"
+            type="text"
+            formControlName="dni"
+            placeholder="8 dígitos"
+            maxlength="8"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <app-field-error
+            [control]="dni"
+            [servidor]="errorDe('dni')"
+            etiquetaPatron="El DNI debe tener exactamente 8 dígitos."
+          />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="correo">Correo electrónico</label>
+          <input
+            id="correo"
+            class="input"
+            type="email"
+            formControlName="correo"
+            placeholder="tucorreo@ejemplo.com"
+            autocomplete="email"
+          />
+          <app-field-error [control]="correo" [servidor]="errorDe('correo')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="password">Contraseña</label>
+          <div class="input-wrap">
+            <input
+              id="password"
+              class="input"
+              [type]="verPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="Mínimo 8 caracteres"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="icon-btn input-suffix"
+              [attr.aria-label]="verPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              (click)="alternarPassword()"
+            >
+              <app-icon [name]="verPassword() ? 'eyeOff' : 'eye'" [size]="17" />
+            </button>
+          </div>
+          <app-field-error [control]="password" [servidor]="errorDe('password')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="confirmar">Confirmar contraseña</label>
+          <input
+            id="confirmar"
+            class="input"
+            [type]="verPassword() ? 'text' : 'password'"
+            formControlName="confirmar"
+            placeholder="Repite tu contraseña"
+            autocomplete="new-password"
+          />
+          <app-field-error [control]="confirmar" [servidor]="errorDe('confirmar')" />
+          @if (form.hasError('coincide') && (confirmar.touched || intentado())) {
+            <span class="field-error" role="alert">Las contraseñas no coinciden.</span>
+          }
+        </div>
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-primary btn-lg btn-block mt-5"
+        [disabled]="enviando()"
+      >
+        @if (enviando()) {
+          <span class="spinner"></span>
+          Creando cuenta…
+        } @else {
+          Crear cuenta
+        }
+      </button>
+    </form>
+
+    <div class="auth-switch">
+      ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+    </div>
+  </div>
+
+  <p class="auth-foot-note">KioscoPay · Sistema de kiosco escolar con control parental</p>
+</div>
