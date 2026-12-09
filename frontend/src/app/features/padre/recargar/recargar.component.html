@@ -1,0 +1,180 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Recargar saldo</h1>
+    <p class="page-subtitle">Agrega saldo a la billetera de tu hijo y revisa sus últimos movimientos.</p>
+  </div>
+</div>
+
+@if (!hijos().length && !cargandoHijos()) {
+  <div class="card">
+    <app-empty-state
+      icono="wallet"
+      titulo="No hay billeteras para recargar"
+      texto="Primero registra a tu hijo para crear su billetera escolar."
+    >
+      <a class="btn btn-primary" routerLink="/padre/mis-hijos">Registrar hijo</a>
+    </app-empty-state>
+  </div>
+} @else if (hijoActivo(); as hijo) {
+  <div class="recarga-grid">
+    <div class="stack">
+      <section class="wallet-card">
+        <div class="row-between">
+          <div>
+            <div class="wallet-label">Billetera escolar</div>
+            <div class="wallet-owner">{{ hijo.nombres }} {{ hijo.apellidos }}</div>
+          </div>
+          <span class="avatar" style="background: rgba(255, 255, 255, 0.18); color: #fff">
+            {{ iniciales(hijo.nombres, hijo.apellidos) }}
+          </span>
+        </div>
+
+        <div class="wallet-balance">{{ soles(saldoActual()) }}</div>
+
+        <div class="wallet-meta">
+          <div>
+            <div class="wallet-meta-label">Código</div>
+            <div class="wallet-meta-value">{{ hijo.codigoAlumno }}</div>
+          </div>
+          <div>
+            <div class="wallet-meta-label">Límite diario</div>
+            <div class="wallet-meta-value">{{ soles(billetera()?.limiteDiario ?? hijo.limiteDiario) }}</div>
+          </div>
+        </div>
+
+        @if (billetera()?.fechaActualizacion) {
+          <div class="wallet-meta-label mt-4">Actualizado el {{ fechaHora(billetera()?.fechaActualizacion) }}</div>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Nueva recarga</h2>
+            <p class="card-sub">Montos permitidos entre S/ 5.00 y S/ 300.00</p>
+          </div>
+          <app-icon name="wallet" [size]="20" />
+        </div>
+        <div class="card-body">
+          @if (errorRecarga()) {
+            <div class="alert alert-danger mb-4" role="alert">
+              <app-icon name="alert" [size]="18" />
+              <div class="alert-body">{{ errorRecarga() }}</div>
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="recargar()" novalidate class="stack">
+            <div class="form-field">
+              <label class="label" for="monto">Monto a recargar</label>
+              <div class="input-wrap">
+                <span class="input-prefix">S/</span>
+                <input
+                  id="monto"
+                  class="input has-prefix"
+                  type="number"
+                  formControlName="monto"
+                  min="5"
+                  max="300"
+                  step="0.5"
+                  inputmode="decimal"
+                />
+              </div>
+              <app-field-error [control]="monto" />
+            </div>
+
+            <div class="quick-amounts">
+              @for (montoRapido of montosRapidos; track montoRapido) {
+                <button
+                  type="button"
+                  class="chip"
+                  [class.active]="monto.value === montoRapido"
+                  (click)="elegirMonto(montoRapido)"
+                >
+                  S/ {{ montoRapido }}
+                </button>
+              }
+            </div>
+
+            <div class="form-field">
+              <label class="label" for="medioPago">Medio de pago</label>
+              <select id="medioPago" class="select" formControlName="medioPago">
+                @for (medio of mediosPago; track medio) {
+                  <option [value]="medio">{{ medio }}</option>
+                }
+              </select>
+              <span class="hint">
+                Si el medio de pago contiene «RECHAZ» se simula un pago rechazado (para pruebas).
+              </span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="enviando()">
+              @if (enviando()) {
+                <span class="spinner"></span> Procesando…
+              } @else {
+                Recargar {{ soles(monto.value) }}
+              }
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Movimientos</h2>
+          <p class="card-sub">Recargas, consumos y reembolsos de esta billetera</p>
+        </div>
+        <app-icon name="receipt" [size]="20" />
+      </div>
+
+      @if (cargandoMovimientos()) {
+        <div class="loading-block">
+          <span class="spinner spinner-dark"></span> Cargando movimientos…
+        </div>
+      } @else if (!movimientos().length) {
+        <app-empty-state
+          icono="receipt"
+          titulo="Sin movimientos todavía"
+          texto="Cuando recargues saldo o tu hijo compre en el kiosco, verás el detalle aquí."
+        />
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tipo</th>
+                <th>Fecha</th>
+                <th class="num">Monto</th>
+                <th class="num">Saldo resultante</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (movimiento of movimientos(); track movimiento.idMovimiento) {
+                <tr>
+                  <td>
+                    <span class="badge" [class]="'badge ' + claseBadgeMovimiento(movimiento.tipo)">
+                      {{ movimiento.tipo }}
+                    </span>
+                  </td>
+                  <td>{{ fechaHora(movimiento.fecha) }}</td>
+                  <td class="num">
+                    <span class="mov-amount" [class]="'mov-amount ' + claseMovimiento(movimiento.tipo)">
+                      {{ signoMovimiento(movimiento.tipo) }} {{ soles(movimiento.monto) }}
+                    </span>
+                  </td>
+                  <td class="num strong">{{ soles(movimiento.saldoResultante) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-paginator [page]="pagina()" sustantivo="movimientos" (pagina)="cambiarPagina($event)" />
+      }
+    </section>
+  </div>
+} @else {
+  <div class="loading-block">
+    <span class="spinner spinner-dark"></span> Cargando billetera…
+  </div>
+}

@@ -1,0 +1,98 @@
+<div class="shell" [class.sidebar-open]="menuAbierto()">
+  <aside class="sidebar" aria-label="Menú principal">
+    <a class="sidebar-brand" routerLink="/" (click)="cerrarMenu()">
+      <span class="brand-mark">K</span>
+      <span>
+        <span class="brand-name">Kiosco<span>Pay</span></span>
+        <span class="brand-tag">Kiosco escolar</span>
+      </span>
+    </a>
+
+    <nav class="nav">
+      @for (grupo of grupos(); track grupo.titulo) {
+        <div class="nav-section">{{ grupo.titulo }}</div>
+        @for (item of grupo.items; track item.ruta) {
+          <a
+            class="nav-item"
+            [routerLink]="item.ruta"
+            routerLinkActive="active"
+            (click)="cerrarMenu()"
+          >
+            <app-icon [name]="item.icono" [size]="18" />
+            <span>{{ item.etiqueta }}</span>
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <span class="avatar">{{ inicialesUsuario() }}</span>
+        <div class="sidebar-user-meta">
+          <div class="sidebar-user-name">{{ nombres() }}</div>
+          <div class="sidebar-user-role">{{ rolDescripcion() }}</div>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Cerrar sesión" title="Cerrar sesión" (click)="salir()">
+          <app-icon name="logout" [size]="17" />
+        </button>
+      </div>
+      <div class="sidebar-version">KioscoPay · v1.0</div>
+    </div>
+  </aside>
+
+  <div class="sidebar-scrim" (click)="cerrarMenu()"></div>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button
+        type="button"
+        class="icon-btn menu-toggle"
+        aria-label="Abrir menú"
+        (click)="alternarMenu()"
+      >
+        <app-icon name="menu" [size]="20" />
+      </button>
+
+      <div class="topbar-title">
+        <div class="topbar-kicker">{{ rolDescripcion() }}</div>
+        <div class="topbar-heading">{{ tituloActual() }}</div>
+      </div>
+
+      <div class="topbar-actions">
+        @if (esPadre() && hijos().length > 0) {
+          <label class="child-select" title="Hijo activo">
+            <span class="avatar">{{ inicialesHijo() }}</span>
+            <span class="sr-only">Hijo activo</span>
+            <select class="select" [value]="hijoActivo()?.idAlumno ?? ''" (change)="cambiarHijo($event)">
+              @for (hijo of hijos(); track hijo.idAlumno) {
+                <option [value]="hijo.idAlumno">{{ hijo.nombres }} {{ hijo.apellidos }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <div class="user-chip">
+          <span class="avatar">{{ inicialesUsuario() }}</span>
+          <span class="user-meta">
+            <span class="user-name">{{ nombres() }}</span>
+            <span class="user-role">{{ rolDescripcion() }}</span>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="icon-btn bordered"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          (click)="salir()"
+        >
+          <app-icon name="logout" [size]="17" />
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

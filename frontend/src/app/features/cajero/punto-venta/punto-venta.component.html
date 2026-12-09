@@ -1,0 +1,249 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Punto de venta</h1>
+    <p class="page-subtitle">Registra el código del alumno, arma la venta y cobra con su saldo disponible.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-outline" (click)="cargarProductos()">
+      <app-icon name="refresh" [size]="16" /> Actualizar catálogo
+    </button>
+  </div>
+</div>
+
+<div class="pos-layout">
+  <section>
+    <div class="pos-toolbar">
+      <div class="input-wrap">
+        <app-icon name="search" [size]="17" />
+        <input
+          class="input"
+          type="search"
+          placeholder="Buscar producto por nombre…"
+          [formControl]="busqueda"
+          aria-label="Buscar producto"
+        />
+      </div>
+    </div>
+
+    <div class="chip-row mb-4">
+      <button type="button" class="chip" [class.active]="filtroCategoria() === null" (click)="filtrarCategoria(null)">
+        Todas
+      </button>
+      @for (categoria of categorias(); track categoria.idCategoria) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="filtroCategoria() === categoria.idCategoria"
+          (click)="filtrarCategoria(categoria.idCategoria)"
+        >
+          {{ categoria.nombre }}
+        </button>
+      }
+    </div>
+
+    @if (cargando()) {
+      <div class="loading-block">
+        <span class="spinner spinner-dark"></span> Cargando productos…
+      </div>
+    } @else if (!productosFiltrados().length) {
+      <div class="card">
+        <app-empty-state
+          icono="box"
+          titulo="No se encontraron productos"
+          texto="Prueba con otro término de búsqueda o cambia la categoría seleccionada."
+        />
+      </div>
+    } @else {
+      <div class="product-grid">
+        @for (producto of productosFiltrados(); track producto.idProducto) {
+          <button
+            type="button"
+            class="product-card"
+            [disabled]="producto.stock <= 0"
+            [attr.title]="producto.stock <= 0 ? 'Sin stock' : 'Agregar ' + producto.nombre"
+            (click)="agregar(producto)"
+          >
+            <div class="product-top">
+              <span class="product-avatar">
+                <app-icon name="box" [size]="17" />
+              </span>
+              <span class="product-price">{{ soles(producto.precio) }}</span>
+            </div>
+            <div class="product-name">{{ producto.nombre }}</div>
+            <div class="product-meta">
+              @if (producto.octogonos > 0) {
+                <span class="badge badge-warning">{{ producto.octogonos }} octógonos</span>
+              } @else if (producto.esSaludable) {
+                <span class="badge badge-success">Saludable</span>
+              } @else {
+                <span class="badge badge-neutral">No saludable</span>
+              }
+              <span class="product-stock">Stock: {{ producto.stock }}</span>
+            </div>
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <aside class="cart">
+    <div class="cart-head">
+      <div class="row">
+        <h2 class="cart-title">Venta actual</h2>
+        <span class="cart-count">{{ cantidadItems() }}</span>
+      </div>
+      <button
+        type="button"
+        class="icon-btn danger"
+        aria-label="Limpiar venta"
+        title="Limpiar venta"
+        [disabled]="!carrito().length"
+        (click)="limpiar()"
+      >
+        <app-icon name="trash" [size]="16" />
+      </button>
+    </div>
+
+    <div class="cart-alumno">
+      <label class="label" for="codigoAlumno">Código del alumno</label>
+      <div class="input-wrap mt-2">
+        <app-icon name="user" [size]="17" />
+        <input
+          id="codigoAlumno"
+          class="input"
+          [formControl]="codigoAlumno"
+          placeholder="Ej. AL-2026-0001"
+          autocomplete="off"
+          style="text-transform: uppercase"
+        />
+      </div>
+      <app-field-error [control]="codigoAlumno" />
+      <p class="hint mt-2">Escanea o escribe el código de la billetera del alumno.</p>
+    </div>
+
+    <div class="cart-body">
+      @if (!carrito().length) {
+        <div class="cart-empty">
+          <app-icon name="cart" [size]="24" style="margin: 0 auto 8px" />
+          La venta está vacía.<br />Toca un producto para agregarlo.
+        </div>
+      } @else {
+        @for (item of carrito(); track item.producto.idProducto) {
+          <div class="cart-item">
+            <div class="cart-item-main">
+              <div class="cart-item-name">{{ item.producto.nombre }}</div>
+              <div class="cart-item-price">{{ soles(item.producto.precio) }} c/u</div>
+            </div>
+            <div class="qty">
+              <button type="button" aria-label="Quitar una unidad" (click)="cambiarCantidad(item.producto.idProducto, -1)">
+                −
+              </button>
+              <span>{{ item.cantidad }}</span>
+              <button
+                type="button"
+                aria-label="Agregar una unidad"
+                [disabled]="item.cantidad >= item.producto.stock"
+                (click)="cambiarCantidad(item.producto.idProducto, 1)"
+              >
+                +
+              </button>
+            </div>
+            <div class="cart-subtotal">{{ soles(subtotal(item)) }}</div>
+            <button
+              type="button"
+              class="icon-btn danger"
+              aria-label="Quitar producto"
+              (click)="quitar(item.producto.idProducto)"
+            >
+              <app-icon name="close" [size]="14" />
+            </button>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="cart-foot">
+      @if (errorVenta()) {
+        <div class="alert alert-danger mb-3" role="alert">
+          <app-icon name="alert" [size]="17" />
+          <div class="alert-body">{{ errorVenta() }}</div>
+        </div>
+      }
+
+      <div class="cart-total-row">
+        <span class="cart-total-label">Total</span>
+        <span class="cart-total">{{ soles(total()) }}</span>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-lg btn-block" [disabled]="!puedeCobrar()" (click)="cobrar()">
+        @if (enviando()) {
+          <span class="spinner"></span> Procesando…
+        } @else {
+          <app-icon name="check" [size]="18" /> Cobrar
+        }
+      </button>
+      <button type="button" class="btn btn-outline btn-block mt-2" [disabled]="!carrito().length" (click)="limpiar()">
+        Cancelar venta
+      </button>
+    </div>
+  </aside>
+</div>
+
+@if (reciboAbierto() && venta(); as comprobante) {
+  <app-modal
+    titulo="Comprobante de venta"
+    [subtitulo]="'Venta #' + comprobante.idVenta"
+    (cerrar)="cerrarRecibo()"
+  >
+    <div class="receipt">
+      <div class="receipt-head">
+        <div>
+          <div class="receipt-title">{{ comprobante.alumno }}</div>
+          <div class="receipt-meta">{{ comprobante.codigoAlumno }}</div>
+          <div class="receipt-meta">{{ fechaHora(comprobante.fecha) }} · Cajero: {{ comprobante.cajero }}</div>
+        </div>
+        <div class="receipt-estado">
+          <span class="badge" [class.badge-success]="comprobante.estado === 'PAGADA'" [class.badge-danger]="comprobante.estado !== 'PAGADA'">
+            {{ comprobante.estado }}
+          </span>
+        </div>
+      </div>
+
+      <div class="receipt-items">
+        @for (detalle of comprobante.detalles; track detalle.idProducto) {
+          <div class="receipt-item">
+            <span>{{ detalle.cantidad }} × {{ detalle.producto }}</span>
+            <span>{{ soles(detalle.subtotal) }}</span>
+          </div>
+        }
+        <div class="receipt-total">
+          <span>Total</span>
+          <span>{{ soles(comprobante.total) }}</span>
+        </div>
+      </div>
+
+      @if (comprobante.estado === 'ANULADA') {
+        <div class="alert alert-warning">
+          <app-icon name="alert" [size]="18" />
+          <div class="alert-body">Esta venta fue anulada. El saldo fue devuelto a la billetera del alumno.</div>
+        </div>
+      } @else {
+        <div class="alert alert-success">
+          <app-icon name="check" [size]="18" />
+          <div class="alert-body">Venta registrada correctamente. El saldo del alumno fue actualizado.</div>
+        </div>
+      }
+    </div>
+
+    <div modal-footer class="row" style="justify-content: space-between; width: 100%">
+      @if (puedeAnular()) {
+        <button type="button" class="btn btn-danger-soft" (click)="anular()">
+          <app-icon name="close" [size]="16" /> Anular venta
+        </button>
+      } @else {
+        <span></span>
+      }
+      <button type="button" class="btn btn-primary" (click)="cerrarRecibo()">Nueva venta</button>
+    </div>
+  </app-modal>
+}

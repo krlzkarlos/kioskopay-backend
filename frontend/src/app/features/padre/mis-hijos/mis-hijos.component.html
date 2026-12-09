@@ -1,0 +1,161 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Mis hijos</h1>
+    <p class="page-subtitle">
+      Administra las billeteras escolares de tus hijos y comparte su código en el kiosco.
+    </p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" (click)="abrirModal()">
+      <app-icon name="plus" [size]="17" />
+      Registrar hijo
+    </button>
+  </div>
+</div>
+
+@if (cargando() && !hijos().length) {
+  <div class="loading-block">
+    <span class="spinner spinner-dark"></span>
+    Cargando hijos…
+  </div>
+} @else if (!hijos().length) {
+  <div class="card">
+    <app-empty-state
+      icono="users"
+      titulo="Todavía no tienes hijos registrados"
+      texto="Al registrar a tu hijo se crea automáticamente su billetera escolar con un código único para comprar en el kiosco."
+    >
+      <button type="button" class="btn btn-primary" (click)="abrirModal()">Registrar hijo</button>
+    </app-empty-state>
+  </div>
+} @else {
+  <div class="child-grid">
+    @for (hijo of hijos(); track hijo.idAlumno) {
+      <article class="child-card">
+        <div class="child-head">
+          <span class="child-avatar">{{ iniciales(hijo.nombres, hijo.apellidos) }}</span>
+          <div class="grow">
+            <div class="child-name">{{ hijo.nombres }} {{ hijo.apellidos }}</div>
+            <div class="child-code">{{ hijo.grado }} "{{ hijo.seccion }}"</div>
+          </div>
+          <span class="badge" [class.badge-success]="hijo.activo" [class.badge-neutral]="!hijo.activo">
+            <span class="badge-dot"></span>{{ hijo.activo ? 'Activo' : 'Inactivo' }}
+          </span>
+        </div>
+
+        <div class="row" style="gap: 8px">
+          <span class="badge badge-primary">{{ hijo.codigoAlumno }}</span>
+          <button
+            type="button"
+            class="icon-btn child-copy"
+            [attr.aria-label]="'Copiar código de ' + hijo.nombres"
+            title="Copiar código"
+            (click)="copiarCodigo(hijo)"
+          >
+            <app-icon [name]="copiado() === hijo.idAlumno ? 'check' : 'copy'" [size]="15" />
+          </button>
+        </div>
+
+        <div class="child-balance">
+          <div>
+            <div class="label-mini">Saldo disponible</div>
+            <div class="amount">{{ soles(hijo.saldo) }}</div>
+          </div>
+          <div class="child-limit">
+            <div class="label-mini">Límite diario</div>
+            <div class="amount-sm">{{ soles(hijo.limiteDiario) }}</div>
+          </div>
+        </div>
+
+        @if (hijo.idBilletera === null) {
+          <div class="alert alert-warning" style="font-size: 0.8rem">
+            <app-icon name="alert" [size]="16" />
+            <div class="alert-body">Este hijo aún no tiene billetera asignada.</div>
+          </div>
+        }
+
+        <div class="child-actions">
+          <button
+            type="button"
+            class="btn btn-soft"
+            [disabled]="hijo.idBilletera === null"
+            (click)="irA(hijo.idAlumno, '/padre/recargar')"
+          >
+            Recargar
+          </button>
+          <button type="button" class="btn btn-outline" (click)="irA(hijo.idAlumno, '/padre/limites')">
+            Límites
+          </button>
+          <button type="button" class="btn btn-outline" (click)="irA(hijo.idAlumno, '/padre/consumos')">
+            Consumos
+          </button>
+        </div>
+      </article>
+    }
+  </div>
+}
+
+@if (modalAbierto()) {
+  <app-modal
+    titulo="Registrar hijo"
+    subtitulo="Se creará su billetera escolar automáticamente."
+    (cerrar)="cerrarModal()"
+  >
+    @if (errorGeneral()) {
+      <div class="alert alert-danger mb-4" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <div class="alert-body">{{ errorGeneral() }}</div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="form-grid">
+        <div class="form-field">
+          <label class="label" for="hijo-nombres">Nombres</label>
+          <input id="hijo-nombres" class="input" formControlName="nombres" placeholder="Luis Diego" autocomplete="off" />
+          <app-field-error [control]="nombres" [servidor]="errorDe('nombres')" />
+        </div>
+        <div class="form-field">
+          <label class="label" for="hijo-apellidos">Apellidos</label>
+          <input id="hijo-apellidos" class="input" formControlName="apellidos" placeholder="Rojas Pérez" autocomplete="off" />
+          <app-field-error [control]="apellidos" [servidor]="errorDe('apellidos')" />
+        </div>
+        <div class="form-field">
+          <label class="label" for="hijo-grado">Grado</label>
+          <input id="hijo-grado" class="input" formControlName="grado" placeholder="3° de primaria" autocomplete="off" />
+          <app-field-error [control]="grado" [servidor]="errorDe('grado')" />
+        </div>
+        <div class="form-field">
+          <label class="label" for="hijo-seccion">Sección</label>
+          <input
+            id="hijo-seccion"
+            class="input"
+            formControlName="seccion"
+            placeholder="A"
+            maxlength="1"
+            autocomplete="off"
+          />
+          <app-field-error
+            [control]="seccion"
+            [servidor]="errorDe('seccion')"
+            etiquetaPatron="La sección debe ser una sola letra."
+          />
+        </div>
+      </div>
+    </form>
+
+    <div modal-footer class="row" style="justify-content: flex-end; width: 100%">
+      <button type="button" class="btn btn-outline" [disabled]="enviando()" (click)="cerrarModal()">
+        Cancelar
+      </button>
+      <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="guardar()">
+        @if (enviando()) {
+          <span class="spinner"></span>
+          Registrando…
+        } @else {
+          Registrar hijo
+        }
+      </button>
+    </div>
+  </app-modal>
+}

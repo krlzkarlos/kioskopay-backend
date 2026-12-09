@@ -1,0 +1,215 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Límites y restricciones</h1>
+    <p class="page-subtitle">Controla cuánto puede gastar tu hijo al día y qué productos no puede comprar.</p>
+  </div>
+</div>
+
+@if (!hijos().length) {
+  <div class="card">
+    <app-empty-state
+      icono="shield"
+      titulo="Selecciona un hijo para configurar sus límites"
+      texto="Registra a tu hijo primero para poder definir su límite diario y sus restricciones."
+    >
+      <a class="btn btn-primary" routerLink="/padre/mis-hijos">Registrar hijo</a>
+    </app-empty-state>
+  </div>
+} @else if (hijoActivo(); as hijo) {
+  <div class="limites-grid">
+    <div class="stack">
+      <section class="card">
+        <div class="card-head">
+          <div class="row">
+            <span class="avatar">{{ iniciales(hijo.nombres, hijo.apellidos) }}</span>
+            <div>
+              <h2 class="card-title">{{ hijo.nombres }} {{ hijo.apellidos }}</h2>
+              <p class="card-sub">{{ hijo.codigoAlumno }} · {{ hijo.grado }} "{{ hijo.seccion }}"</p>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="limite-valor">
+            <strong>{{ soles(limiteActual()) }}</strong>
+            <span class="muted small">límite diario actual</span>
+          </div>
+          <p class="hint mb-4">
+            Es el monto máximo que {{ hijo.nombres }} puede gastar por día en el kiosco. Rango permitido: S/ 1.00 a
+            S/ 50.00.
+          </p>
+
+          @if (errorLimite()) {
+            <div class="alert alert-danger mb-4" role="alert">
+              <app-icon name="alert" [size]="18" />
+              <div class="alert-body">{{ errorLimite() }}</div>
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="guardarLimite()" novalidate class="stack">
+            <div class="form-field">
+              <label class="label" for="limite">Nuevo límite diario</label>
+              <div class="input-wrap">
+                <span class="input-prefix">S/</span>
+                <input
+                  id="limite"
+                  class="input has-prefix"
+                  type="number"
+                  formControlName="limiteDiario"
+                  min="1"
+                  max="50"
+                  step="0.5"
+                  inputmode="decimal"
+                />
+              </div>
+              <app-field-error [control]="limiteDiario" />
+            </div>
+            <button type="submit" class="btn btn-primary" [disabled]="guardandoLimite()">
+              @if (guardandoLimite()) {
+                <span class="spinner"></span> Guardando…
+              } @else {
+                Guardar límite
+              }
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <div class="alert alert-info">
+        <app-icon name="info" [size]="18" />
+        <div class="alert-body">
+          <div class="alert-title">¿Cómo funcionan los bloqueos?</div>
+          Si tu hijo intenta comprar un producto bloqueado, el sistema rechaza la venta en el punto de venta y el
+          cajero verá el motivo.
+        </div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Restricciones de compra</h2>
+          <p class="card-sub">Productos o categorías bloqueadas para {{ hijo.nombres }}</p>
+        </div>
+        <span class="badge badge-primary">{{ restricciones().length }} activas</span>
+      </div>
+
+      <div class="card-body">
+        @if (restricciones().length) {
+          <div class="restriction-list mb-5">
+            @for (restriccion of restricciones(); track restriccion.idRestriccion) {
+              <div class="restriction-item">
+                <span class="restriction-icon">
+                  <app-icon [name]="restriccion.tipo === 'PRODUCTO' ? 'box' : 'tags'" [size]="17" />
+                </span>
+                <div class="grow">
+                  <div class="restriction-name">{{ restriccion.nombre }}</div>
+                  <div class="restriction-sub">
+                    {{ restriccion.tipo === 'PRODUCTO' ? 'Producto bloqueado' : 'Categoría bloqueada' }}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="icon-btn danger"
+                  [attr.aria-label]="'Quitar bloqueo de ' + restriccion.nombre"
+                  title="Quitar bloqueo"
+                  (click)="quitarRestriccion(restriccion)"
+                >
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <app-empty-state
+            icono="shield"
+            titulo="Sin restricciones por ahora"
+            texto="Agrega un producto o una categoría para impedir que tu hijo la compre en el kiosco."
+          />
+        }
+
+        <hr class="divider" />
+
+        <h3 class="card-title mb-3">Agregar restricción</h3>
+
+        @if (errorRestriccion()) {
+          <div class="alert alert-danger mb-4" role="alert">
+            <app-icon name="alert" [size]="18" />
+            <div class="alert-body">{{ errorRestriccion() }}</div>
+          </div>
+        }
+
+        <div class="stack">
+          <div class="segmented">
+            <button
+              type="button"
+              class="segment"
+              [class.active]="tipo() === 'PRODUCTO'"
+              (click)="elegirTipo('PRODUCTO')"
+            >
+              Producto
+            </button>
+            <button
+              type="button"
+              class="segment"
+              [class.active]="tipo() === 'CATEGORIA'"
+              (click)="elegirTipo('CATEGORIA')"
+            >
+              Categoría
+            </button>
+          </div>
+
+          @if (tipo() === 'PRODUCTO') {
+            <div class="form-field">
+              <label class="label" for="restriccion-producto">Producto</label>
+              <select
+                id="restriccion-producto"
+                class="select"
+                [value]="productoId() ?? ''"
+                (change)="cambiarProducto($event)"
+              >
+                <option value="">Selecciona un producto…</option>
+                @for (producto of productosDisponibles(); track producto.idProducto) {
+                  <option [value]="producto.idProducto">
+                    {{ producto.nombre }} · {{ soles(producto.precio) }}
+                  </option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="form-field">
+              <label class="label" for="restriccion-categoria">Categoría</label>
+              <select
+                id="restriccion-categoria"
+                class="select"
+                [value]="categoriaId() ?? ''"
+                (change)="cambiarCategoria($event)"
+              >
+                <option value="">Selecciona una categoría…</option>
+                @for (categoria of categoriasDisponibles(); track categoria.idCategoria) {
+                  <option [value]="categoria.idCategoria">{{ categoria.nombre }}</option>
+                }
+              </select>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="guardandoRestriccion()"
+            (click)="agregarRestriccion()"
+          >
+            @if (guardandoRestriccion()) {
+              <span class="spinner"></span> Agregando…
+            } @else {
+              <app-icon name="plus" [size]="16" /> Agregar restricción
+            }
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+} @else {
+  <div class="loading-block">
+    <span class="spinner spinner-dark"></span> Cargando información…
+  </div>
+}

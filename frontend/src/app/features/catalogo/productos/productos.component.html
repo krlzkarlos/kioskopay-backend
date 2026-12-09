@@ -1,0 +1,193 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Productos</h1>
+    <p class="page-subtitle">Administra el catálogo del kiosco, precios, stock y octógonos.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" (click)="abrirNuevo()">
+      <app-icon name="plus" [size]="17" /> Nuevo producto
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div class="input-wrap" style="max-width: 340px; width: 100%">
+      <app-icon name="search" [size]="17" />
+      <input
+        class="input"
+        type="search"
+        placeholder="Buscar por nombre…"
+        [formControl]="busqueda"
+        aria-label="Buscar producto"
+      />
+    </div>
+    <span class="badge badge-neutral">{{ pagina()?.totalElements ?? 0 }} productos</span>
+  </div>
+
+  @if (cargando()) {
+    <div class="loading-block">
+      <span class="spinner spinner-dark"></span> Cargando productos…
+    </div>
+  } @else if (!productos().length) {
+    <app-empty-state
+      icono="box"
+      titulo="No hay productos para mostrar"
+      texto="Crea tu primer producto o cambia el término de búsqueda."
+    >
+      <button type="button" class="btn btn-primary" (click)="abrirNuevo()">Nuevo producto</button>
+    </app-empty-state>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Categoría</th>
+            <th class="num">Precio</th>
+            <th class="num">Stock</th>
+            <th>Octógonos</th>
+            <th>Saludable</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (producto of productos(); track producto.idProducto) {
+            <tr>
+              <td>
+                <div class="cell-main">{{ producto.nombre }}</div>
+                <div class="cell-sub">Código de producto #{{ producto.idProducto }}</div>
+              </td>
+              <td>{{ producto.categoria }}</td>
+              <td class="num strong">{{ soles(producto.precio) }}</td>
+              <td class="num">
+                <span [class]="claseStock(producto.stock)">{{ producto.stock }}</span>
+              </td>
+              <td>
+                @if (producto.octogonos > 0) {
+                  <span class="badge badge-warning">{{ producto.octogonos }} octógonos</span>
+                } @else {
+                  <span class="muted small">Sin octógonos</span>
+                }
+              </td>
+              <td>
+                <span class="badge" [class.badge-success]="producto.esSaludable" [class.badge-neutral]="!producto.esSaludable">
+                  {{ producto.esSaludable ? 'Saludable' : 'No saludable' }}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Editar ' + producto.nombre"
+                    title="Editar"
+                    (click)="abrirEditar(producto)"
+                  >
+                    <app-icon name="edit" [size]="16" />
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn danger"
+                    [attr.aria-label]="'Desactivar ' + producto.nombre"
+                    title="Desactivar"
+                    (click)="desactivar(producto)"
+                  >
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-paginator [page]="pagina()" sustantivo="productos" (pagina)="cargar($event)" />
+  }
+</section>
+
+@if (modalAbierto()) {
+  <app-modal
+    [titulo]="editando() ? 'Editar producto' : 'Nuevo producto'"
+    [subtitulo]="editando() ? 'Actualiza los datos del producto.' : 'El producto estará disponible en el punto de venta.'"
+    (cerrar)="cerrarModal()"
+  >
+    @if (errorGeneral()) {
+      <div class="alert alert-danger mb-4" role="alert">
+        <app-icon name="alert" [size]="18" />
+        <div class="alert-body">{{ errorGeneral() }}</div>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="form-grid">
+        <div class="form-field span-2">
+          <label class="label" for="producto-nombre">Nombre del producto</label>
+          <input id="producto-nombre" class="input" formControlName="nombre" placeholder="Ej. Yogurt de fresa" />
+          <app-field-error [control]="nombre" [servidor]="errorDe('nombre')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="producto-categoria">Categoría</label>
+          <select id="producto-categoria" class="select" formControlName="idCategoria">
+            <option [value]="0" disabled>Selecciona una categoría…</option>
+            @for (categoria of categorias(); track categoria.idCategoria) {
+              <option [value]="categoria.idCategoria">{{ categoria.nombre }}</option>
+            }
+          </select>
+          <app-field-error [control]="idCategoria" [servidor]="errorDe('idCategoria')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="producto-precio">Precio (S/)</label>
+          <input
+            id="producto-precio"
+            class="input"
+            type="number"
+            formControlName="precio"
+            min="0.01"
+            step="0.1"
+            inputmode="decimal"
+          />
+          <app-field-error [control]="precio" [servidor]="errorDe('precio')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="producto-stock">Stock</label>
+          <input
+            id="producto-stock"
+            class="input"
+            type="number"
+            formControlName="stock"
+            min="0"
+            step="1"
+            inputmode="numeric"
+          />
+          <app-field-error [control]="stock" [servidor]="errorDe('stock')" />
+        </div>
+
+        <div class="form-field">
+          <label class="label" for="producto-octogonos">Octógonos</label>
+          <select id="producto-octogonos" class="select" formControlName="octogonos">
+            @for (cantidad of [0, 1, 2, 3, 4]; track cantidad) {
+              <option [value]="cantidad">{{ cantidad }}</option>
+            }
+          </select>
+          <span class="hint">De 0 a 4 sellos octogonales.</span>
+          <app-field-error [control]="octogonos" [servidor]="errorDe('octogonos')" />
+        </div>
+      </div>
+    </form>
+
+    <div modal-footer class="row" style="justify-content: flex-end; width: 100%">
+      <button type="button" class="btn btn-outline" [disabled]="enviando()" (click)="cerrarModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="guardar()">
+        @if (enviando()) {
+          <span class="spinner"></span> Guardando…
+        } @else {
+          {{ editando() ? 'Guardar cambios' : 'Crear producto' }}
+        }
+      </button>
+    </div>
+  </app-modal>
+}

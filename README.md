@@ -73,6 +73,17 @@ docker compose up --build
 - Salud: http://localhost:8080/actuator/health
 - Swagger: http://localhost:8080/swagger-ui.html (botón **Authorize** para pegar el token)
 
+### Frontend Angular
+El frontend vive en [`frontend/`](frontend) y consume esta API.
+```bash
+cd frontend
+npm install
+npm start                    # http://localhost:4200
+npm test -- --watch=false    # pruebas unitarias con Vitest
+npm run build                # build de producción
+```
+La URL del backend se configura en `frontend/src/environments/environment.ts`.
+
 ## 4. Pruebas, cobertura y SonarQube
 
 ```bash

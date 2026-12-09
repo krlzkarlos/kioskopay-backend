@@ -1,0 +1,118 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Ventas del día</h1>
+    <p class="page-subtitle">Consulta el total vendido, el número de ventas y el producto más vendido.</p>
+  </div>
+  <div class="page-actions no-print">
+    <button type="button" class="btn btn-outline" [disabled]="!reporte()" (click)="exportar()">
+      <app-icon name="print" [size]="17" /> Exportar PDF
+    </button>
+  </div>
+</div>
+
+<div class="print-only mb-4">
+  <h2 style="font-size: 1.2rem; font-weight: 800">Reporte de ventas · KioscoPay</h2>
+  <p class="small muted">Fecha del reporte: {{ fecha(form.controls.fecha.value) }}</p>
+</div>
+
+<section class="card card-pad mb-4 no-print">
+  <form [formGroup]="form" (ngSubmit)="consultar()" class="report-filters">
+    <div class="form-field">
+      <label class="label" for="fecha">Fecha del reporte</label>
+      <input id="fecha" class="input" type="date" formControlName="fecha" [max]="hoy()" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="cargando()">
+      @if (cargando()) {
+        <span class="spinner"></span> Consultando…
+      } @else {
+        <app-icon name="search" [size]="16" /> Consultar
+      }
+    </button>
+    @if (form.controls.fecha.value !== hoyTexto) {
+      <button type="button" class="btn btn-outline" (click)="irAHoy()">Ir a hoy</button>
+    }
+    <div class="grow"></div>
+    <span class="badge badge-neutral">
+      <app-icon name="calendar" [size]="13" /> {{ fecha(form.controls.fecha.value) }}
+    </span>
+  </form>
+</section>
+
+@if (error()) {
+  <div class="alert alert-danger mb-4" role="alert">
+    <app-icon name="alert" [size]="18" />
+    <div class="alert-body">{{ error() }}</div>
+  </div>
+}
+
+@if (cargando()) {
+  <div class="loading-block">
+    <span class="spinner spinner-dark"></span> Calculando ventas del día…
+  </div>
+} @else if (reporte(); as resumen) {
+  <div class="report-summary mb-4">
+    <div class="report-kpi">
+      <div class="report-kpi-label">Total vendido</div>
+      <div class="report-kpi-value">{{ soles(resumen.totalVendido) }}</div>
+      <p class="stat-hint">Ventas pagadas del día</p>
+    </div>
+    <div class="report-kpi">
+      <div class="report-kpi-label">Número de ventas</div>
+      <div class="report-kpi-value">{{ resumen.numeroVentas }}</div>
+      <p class="stat-hint">Transacciones registradas</p>
+    </div>
+    <div class="report-kpi">
+      <div class="report-kpi-label">Ticket promedio</div>
+      <div class="report-kpi-value">{{ soles(ticketPromedio()) }}</div>
+      <p class="stat-hint">Total vendido / ventas</p>
+    </div>
+    <div class="report-kpi">
+      <div class="report-kpi-label">Producto más vendido</div>
+      <div class="report-kpi-value" style="font-size: 1.05rem">
+        {{ resumen.productoMasVendido ?? 'Sin ventas' }}
+      </div>
+      @if (resumen.productoMasVendido) {
+        <p class="stat-hint">{{ resumen.unidadesProductoMasVendido }} unidades vendidas</p>
+      }
+    </div>
+  </div>
+
+  <section class="card card-pad">
+    <div class="row-between wrap">
+      <div class="row">
+        <span class="stat-icon info">
+          <app-icon name="chart" [size]="22" />
+        </span>
+        <div>
+          <h2 class="card-title">Resumen del {{ fecha(resumen.fecha) }}</h2>
+          <p class="card-sub">
+            @if (resumen.numeroVentas) {
+              Se registraron {{ resumen.numeroVentas }} ventas por un total de {{ soles(resumen.totalVendido) }}.
+            } @else {
+              Todavía no se registraron ventas en esta fecha.
+            }
+          </p>
+        </div>
+      </div>
+      <span class="badge" [class.badge-success]="resumen.numeroVentas > 0" [class.badge-neutral]="resumen.numeroVentas === 0">
+        {{ resumen.numeroVentas > 0 ? 'Con ventas' : 'Sin ventas' }}
+      </span>
+    </div>
+
+    @if (!resumen.numeroVentas) {
+      <app-empty-state
+        icono="cart"
+        titulo="Sin ventas registradas"
+        texto="Cuando el cajero registre ventas en el punto de venta, aparecerán en este reporte."
+      />
+    } @else {
+      <div class="alert alert-success mt-4 mb-0">
+        <app-icon name="check" [size]="18" />
+        <div class="alert-body">
+          Producto más vendido: <strong>{{ resumen.productoMasVendido }}</strong> con
+          {{ resumen.unidadesProductoMasVendido }} unidades.
+        </div>
+      </div>
+    }
+  </section>
+}
