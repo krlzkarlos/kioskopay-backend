@@ -30,7 +30,7 @@ Angular (Tier 1)  ->  Controller  ->  Service (negocio)  ->  Repository (Spring 
 | `dto` | Objetos de entrada y salida (records); las entidades no se exponen en la API |
 | `exception` | Excepciones de negocio y `GlobalExceptionHandler` (`@RestControllerAdvice`) |
 | `security` | `JwtService`, filtro JWT y carga de usuarios |
-| `config` | Seguridad, CORS, ETag, reloj, Swagger y datos iniciales |
+| `config` | Seguridad, CORS, ETag, reloj y Swagger |
 
 ## 2. Historias de usuario y endpoints
 
@@ -50,7 +50,7 @@ Angular (Tier 1)  ->  Controller  ->  Service (negocio)  ->  Repository (Spring 
 | HU12 | `GET /api/reportes/consumos`, `GET /api/reportes/ventas-dia` | PADRE / ADMIN |
 
 La base de datos arranca vacía: Hibernate crea las tablas y los datos iniciales (roles, usuarios, catálogo)
-se cargan manualmente con un script SQL que no forma parte del repositorio. Sin los roles cargados,
+se cargan manualmente con el script `docs/sql/datos_iniciales.sql`. Sin los roles cargados,
 el registro de padres no funciona.
 
 ## 3. Ejecutar en tu computadora
@@ -142,7 +142,7 @@ docker push USUARIO_DOCKERHUB/kioscopay-backend:1.0
    Si el servicio de PostgreSQL tiene otro nombre, cambiar `Postgres` en `${{Postgres.…}}` por ese nombre.
 4. **Settings > Networking > Generate Domain** para obtener la URL pública.
 5. Probar `https://TU-DOMINIO.up.railway.app/actuator/health` y `/swagger-ui.html`.
-6. Cargar los datos iniciales: en el servicio PostgreSQL, pestaña **Connect**, copiar la URL pública y ejecutar el script SQL de datos con `psql` o DBeaver.
+6. Cargar los datos iniciales: en el servicio PostgreSQL, pestaña **Connect**, copiar la URL pública y ejecutar `docs/sql/datos_iniciales.sql` con `psql` o DBeaver.
 
 Generar un `JWT_SECRET` nuevo:
 ```bash
