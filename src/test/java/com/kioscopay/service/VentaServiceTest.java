@@ -15,6 +15,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,7 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/** CP14 a CP20: HU10 Registrar venta y HU11 Anular venta. */
+/** CP14 a CP20: HU10 Registrar venta y HU11 Anular venta; además, listado de ventas. */
 @ExtendWith(MockitoExtension.class)
 class VentaServiceTest {
 
@@ -274,5 +276,33 @@ class VentaServiceTest {
         when(billeteraRepository.findByAlumnoIdAlumno(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> ventaService.anular(100L, CAJERO)).isInstanceOf(RecursoNoEncontradoException.class);
+    }
+
+    @Test
+    void listarConFechaBuscaSoloEseDia() {
+        LocalDate fecha = LocalDate.of(2026, 12, 1);
+        Venta v = TestData.venta(100L, alumno, cajero, TestData.ahora(), EstadoVenta.PAGADA, sandwich, 2);
+        when(ventaRepository.findByFechaBetweenOrderByFechaDesc(
+                LocalDateTime.of(2026, 12, 1, 0, 0), LocalDateTime.of(2026, 12, 1, 23, 59, 59, 999_999_000)))
+                .thenReturn(List.of(v));
+
+        List<VentaResponse> ventas = ventaService.listar(fecha);
+
+        assertThat(ventas).hasSize(1);
+        assertThat(ventas.get(0).idVenta()).isEqualTo(100L);
+        assertThat(ventas.get(0).total()).isEqualByComparingTo("10.00");
+        verify(ventaRepository, never()).findAllByOrderByFechaDesc();
+    }
+
+    @Test
+    void listarSinFechaDevuelveTodasLasVentas() {
+        Venta reciente = TestData.venta(101L, alumno, cajero, TestData.ahora(), EstadoVenta.PAGADA, sandwich, 1);
+        Venta anterior = TestData.venta(100L, alumno, cajero, TestData.ahora().minusDays(1), EstadoVenta.ANULADA, sandwich, 1);
+        when(ventaRepository.findAllByOrderByFechaDesc()).thenReturn(List.of(reciente, anterior));
+
+        List<VentaResponse> ventas = ventaService.listar(null);
+
+        assertThat(ventas).extracting(VentaResponse::idVenta).containsExactly(101L, 100L);
+        verify(ventaRepository, never()).findByFechaBetweenOrderByFechaDesc(any(), any());
     }
 }
