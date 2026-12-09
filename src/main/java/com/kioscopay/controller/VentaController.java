@@ -4,16 +4,19 @@ import com.kioscopay.dto.VentaRequest;
 import com.kioscopay.dto.VentaResponse;
 import com.kioscopay.service.VentaService;
 import jakarta.validation.Valid;
+import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.time.LocalDate;
+import java.util.List;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
 
-/** HU10 Registrar venta, HU11 Anular venta (rol CAJERO). */
+/** HU10 Registrar venta, HU11 Anular venta. */
 @RestController
 @RequestMapping("/api/ventas")
 public class VentaController {
@@ -22,6 +25,15 @@ public class VentaController {
 
     public VentaController(VentaService ventaService) {
         this.ventaService = ventaService;
+    }
+
+    @GetMapping
+    public CollectionModel<EntityModel<VentaResponse>> listar(
+            @RequestParam(required = false) LocalDate fecha) {
+        List<EntityModel<VentaResponse>> ventas = ventaService.listar(fecha).stream()
+                .map(VentaController::conEnlaces)
+                .toList();
+        return CollectionModel.of(ventas, linkTo(VentaController.class).withSelfRel());
     }
 
     @PostMapping
