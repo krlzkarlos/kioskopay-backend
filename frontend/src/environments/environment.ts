@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  apiUrl: 'http://192.168.1.6:8080/api',
+  apiUrl: 'https://kioskopay-backend-production.up.railway.app/api',
 };

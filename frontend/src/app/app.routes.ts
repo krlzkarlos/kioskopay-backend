@@ -68,6 +68,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/ventas-dia/ventas-dia.component').then((m) => m.VentasDiaComponent),
       },
+      {
+        path: 'ventas',
+        canActivate: [roleGuard('CAJERO', 'ADMIN')],
+        loadComponent: () =>
+          import('./features/ventas/listado-ventas.component').then((m) => m.ListadoVentasComponent),
+      },
       { path: '', pathMatch: 'full', redirectTo: '/login' },
     ],
   },
