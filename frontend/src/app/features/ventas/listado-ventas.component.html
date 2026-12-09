@@ -1,0 +1,181 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Listado de ventas</h1>
+    <p class="page-subtitle">Consulta el detalle de cada venta registrada, sus productos y anula comprobantes.</p>
+  </div>
+  <div class="page-actions no-print">
+    <button type="button" class="btn btn-outline" [disabled]="!ventas().length" (click)="exportar()">
+      <app-icon name="print" [size]="17" /> Exportar PDF
+    </button>
+  </div>
+</div>
+
+<section class="card card-pad mb-4 no-print">
+  <form [formGroup]="form" (ngSubmit)="consultar()" class="report-filters">
+    <div class="form-field">
+      <label class="label" for="fechaVenta">Filtrar por fecha</label>
+      <input id="fechaVenta" class="input" type="date" formControlName="fecha" [max]="hoy()" />
+    </div>
+    <button type="submit" class="btn btn-primary" [disabled]="cargando()">
+      @if (cargando()) {
+        <span class="spinner"></span> Buscando…
+      } @else {
+        <app-icon name="search" [size]="16" /> Consultar
+      }
+    </button>
+    @if (form.controls.fecha.value !== hoyTexto) {
+      <button type="button" class="btn btn-outline" (click)="irAHoy()">Hoy</button>
+    }
+    @if (form.controls.fecha.value) {
+      <button type="button" class="btn btn-outline" (click)="verTodas()">Ver todas</button>
+    }
+    <div class="grow"></div>
+    <span class="badge badge-neutral">
+      <app-icon name="calendar" [size]="13" />
+      {{ form.controls.fecha.value ? fecha(form.controls.fecha.value) : 'Todas las fechas' }}
+    </span>
+  </form>
+</section>
+
+@if (mensajeOk()) {
+  <div class="alert alert-success mb-4" role="status">
+    <app-icon name="check" [size]="18" />
+    <div class="alert-body">{{ mensajeOk() }}</div>
+  </div>
+}
+
+@if (error()) {
+  <div class="alert alert-danger mb-4" role="alert">
+    <app-icon name="alert" [size]="18" />
+    <div class="alert-body">{{ error() }}</div>
+  </div>
+}
+
+<div class="report-summary mb-4">
+  <div class="report-kpi">
+    <div class="report-kpi-label">Total cobrado</div>
+    <div class="report-kpi-value">{{ soles(totalPagado()) }}</div>
+    <p class="stat-hint">Solo ventas pagadas</p>
+  </div>
+  <div class="report-kpi">
+    <div class="report-kpi-label">Ventas pagadas</div>
+    <div class="report-kpi-value">{{ cantidadPagadas() }}</div>
+    <p class="stat-hint">Comprobantes válidos</p>
+  </div>
+  <div class="report-kpi">
+    <div class="report-kpi-label">Ventas anuladas</div>
+    <div class="report-kpi-value">{{ cantidadAnuladas() }}</div>
+    <p class="stat-hint">Saldo devuelto</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Transacciones registradas</h2>
+      <p class="card-sub">{{ ventas().length }} ventas encontradas</p>
+    </div>
+    <app-icon name="receipt" [size]="20" />
+  </div>
+
+  @if (cargando()) {
+    <div class="loading-block">
+      <span class="spinner spinner-dark"></span> Cargando listado de ventas…
+    </div>
+  } @else if (!ventas().length) {
+    <app-empty-state
+      icono="receipt"
+      titulo="No hay ventas para mostrar"
+      texto="Prueba cambiando la fecha o presiona «Ver todas» para listar todo el historial."
+    />
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Comprobante</th>
+            <th>Alumno</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+            <th class="num">Ítems</th>
+            <th class="num">Total</th>
+            <th class="no-print">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (venta of ventas(); track venta.idVenta) {
+            <tr>
+              <td>
+                <div class="cell-main">#{{ venta.idVenta }}</div>
+                <div class="cell-sub">Cajero: {{ venta.cajero }}</div>
+              </td>
+              <td>
+                <div class="cell-main">{{ venta.alumno }}</div>
+                <div class="cell-sub">{{ venta.codigoAlumno }}</div>
+              </td>
+              <td>{{ fecha(venta.fecha) }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.badge-success]="venta.estado === 'PAGADA'"
+                  [class.badge-danger]="venta.estado !== 'PAGADA'"
+                >
+                  {{ venta.estado }}
+                </span>
+              </td>
+              <td class="num">{{ totalItems(venta) }}</td>
+              <td class="num strong">{{ soles(venta.total) }}</td>
+              <td class="num no-print">
+                <div class="row" style="justify-content: flex-end; gap: 6px">
+                  @if (venta.estado === 'PAGADA') {
+                    <button
+                      type="button"
+                      class="btn btn-outline"
+                      style="padding: 4px 10px; font-size: 0.8rem"
+                      [disabled]="anulandoId() === venta.idVenta"
+                      (click)="anular(venta)"
+                    >
+                      {{ anulandoId() === venta.idVenta ? 'Anulando…' : 'Anular' }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="icon-btn bordered"
+                    [attr.aria-label]="estaExpandida(venta.idVenta) ? 'Ocultar detalle' : 'Ver detalle'"
+                    [attr.aria-expanded]="estaExpandida(venta.idVenta)"
+                    (click)="alternarDetalle(venta.idVenta)"
+                  >
+                    <app-icon [name]="estaExpandida(venta.idVenta) ? 'chevronDown' : 'chevronRight'" [size]="15" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+            @if (estaExpandida(venta.idVenta)) {
+              <tr class="detail-row">
+                <td colspan="7">
+                  <div class="detail-list">
+                    @for (detalle of venta.detalles; track detalle.idProducto) {
+                      <div class="detail-line">
+                        <span>
+                          {{ detalle.cantidad }} × {{ detalle.producto }}
+                          @if (detalle.esSaludable) {
+                            <span class="badge badge-success" style="margin-left: 6px">Saludable</span>
+                          }
+                        </span>
+                        <span>{{ soles(detalle.subtotal) }}</span>
+                      </div>
+                    }
+                    <div class="detail-line" style="padding-top: 6px; border-top: 1px dashed var(--border)">
+                      <span class="strong">Total comprobante</span>
+                      <span class="strong">{{ soles(venta.total) }}</span>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

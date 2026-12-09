@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -50,6 +51,18 @@ public class VentaService {
         this.movimientoRepository = movimientoRepository;
         this.usuarioRepository = usuarioRepository;
         this.clock = clock;
+    }
+
+    public List<VentaResponse> listar(LocalDate fecha) {
+        List<Venta> ventas;
+        if (fecha != null) {
+            LocalDateTime inicio = fecha.atStartOfDay();
+            LocalDateTime fin = inicio.plusDays(1).minusNanos(1_000);
+            ventas = ventaRepository.findByFechaBetweenOrderByFechaDesc(inicio, fin);
+        } else {
+            ventas = ventaRepository.findAllByOrderByFechaDesc();
+        }
+        return ventas.stream().map(VentaResponse::from).toList();
     }
 
     @Transactional
@@ -152,7 +165,7 @@ public class VentaService {
     /** Suma las ventas PAGADAS del alumno en el día actual (zona horaria de Lima). */
     BigDecimal consumoDelDia(Long idAlumno) {
         LocalDateTime inicio = LocalDate.now(clock).atStartOfDay();
-        LocalDateTime fin = inicio.plusDays(1).minusNanos(1_000); // 23:59:59.999999 (precisión de PostgreSQL)
+        LocalDateTime fin = inicio.plusDays(1).minusNanos(1_000);
         BigDecimal consumo = ventaRepository.totalPorAlumnoYRango(idAlumno, EstadoVenta.PAGADA, inicio, fin);
         return consumo == null ? BigDecimal.ZERO : consumo;
     }

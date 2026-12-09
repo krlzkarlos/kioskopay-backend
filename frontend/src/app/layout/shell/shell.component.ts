@@ -40,7 +40,10 @@ const MENUS: Record<Rol, GrupoNav[]> = {
   CAJERO: [
     {
       titulo: 'Operación',
-      items: [{ etiqueta: 'Punto de venta', ruta: '/cajero/punto-venta', icono: 'cart' }],
+      items: [
+        { etiqueta: 'Punto de venta', ruta: '/cajero/punto-venta', icono: 'cart' },
+        { etiqueta: 'Listado de ventas', ruta: '/ventas', icono: 'receipt' },
+      ],
     },
     {
       titulo: 'Catálogo',
@@ -53,7 +56,10 @@ const MENUS: Record<Rol, GrupoNav[]> = {
   ADMIN: [
     {
       titulo: 'Análisis',
-      items: [{ etiqueta: 'Ventas del día', ruta: '/admin/ventas-dia', icono: 'chart' }],
+      items: [
+        { etiqueta: 'Ventas del día', ruta: '/admin/ventas-dia', icono: 'chart' },
+        { etiqueta: 'Listado de ventas', ruta: '/ventas', icono: 'receipt' },
+      ],
     },
     {
       titulo: 'Catálogo',

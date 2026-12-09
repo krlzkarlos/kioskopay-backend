@@ -26,4 +26,10 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     /** Consulta derivada: ventas del día por estado (HU12, reporte del administrador). */
     List<Venta> findByEstadoAndFechaBetween(EstadoVenta estado, LocalDateTime inicio, LocalDateTime fin);
+
+    /** Listado general de ventas ordenado de la más reciente a la más antigua. */
+    List<Venta> findAllByOrderByFechaDesc();
+
+    /** Listado de ventas de una fecha específica ordenado de la más reciente a la más antigua. */
+    List<Venta> findByFechaBetweenOrderByFechaDesc(LocalDateTime inicio, LocalDateTime fin);
 }
